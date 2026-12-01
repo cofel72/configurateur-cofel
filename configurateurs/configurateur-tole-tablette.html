@@ -275,6 +275,7 @@
         <strong>Ajourage avec PMMA : aluminium 20/10e laqué obligatoire.</strong><br>
         Pour une incrustation de PMMA ou un collage de PMMA au dos, nous devons souder des goujons à l’arrière de la tôle. Cette opération ne peut pas être réalisée sur une tôle prélaquée : le laquage doit être effectué après la soudure des goujons.
       </p>
+      <h3>Ajourage 1</h3>
       <div class="grid">
         <div>
           <label for="ajourLargeur">Ajourage – largeur (mm)</label>
@@ -295,10 +296,40 @@
         </div>
       </div>
 
+      <label class="radio-row" style="padding:0;border:none;margin-top:12px">
+        <span><input type="checkbox" id="optAjour2" /> Ajouter un deuxième ajourage</span>
+      </label>
+      <div id="blockAjour2" class="hidden" style="margin-top:8px">
+        <h3>Ajourage 2</h3>
+      <div class="grid">
+        <div>
+          <label for="ajourLargeur2">Ajourage 2 – largeur (mm)</label>
+          <input type="number" id="ajourLargeur2" min="0" placeholder="Ex : 800" />
+
+          <label for="ajourHauteur2" style="margin-top:10px">Ajourage 2 – hauteur (mm)</label>
+          <input type="number" id="ajourHauteur2" min="0" placeholder="Ex : 300" />
+
+          <label for="pmmaSurface2" style="margin-top:10px">Surface ajourée (auto)</label>
+          <input id="pmmaSurface2" disabled value="0.000 m²" />
+
+          <div class="hint">Surface ajourée = (largeur × hauteur) / 1 000 000</div>
+        </div>
+
+        <div>
+          <label for="pmmaSel2">Type de PMMA</label>
+          <select id="pmmaSel2"><option value="">(aucun)</option></select>
+        </div>
+      </div>
+
+      </div>
+      <p class="hint">Les deux ajourages ont chacun leurs dimensions et leur PMMA. Le minimum de facturation de l’ajourage s’applique une seule fois à leur surface totale.</p>
+      <label for="ajourSurfaceTotale">Surface ajourée totale (auto)</label>
+      <input id="ajourSurfaceTotale" disabled value="0.000 m²" />
+
       <div class="grid">
         <div>
           <label class="radio-row" style="padding:0;border:none">
-            <span><input type="checkbox" id="optLED" /> Éclairage LED (utilise surface ajourée)</span>
+            <span><input type="checkbox" id="optLED" /> Éclairage LED (utilise la somme des surfaces ajourées)</span>
           </label>
         </div>
       </div>
@@ -466,6 +497,23 @@ const elL=$('largeur'), elH=$('hauteur'), elP=$('plis'), elSurf=$('surfaceCalc')
 const elOptAjour=$('optAjour'), elBlockAjour=$('blockAjour');
 const elPMMA=$('pmmaSel'), elPMMASurface=$('pmmaSurface');
 const elLED=$('optLED');
+const elOptAjour2=$('optAjour2'), elBlockAjour2=$('blockAjour2');
+const elPMMA2=$('pmmaSel2'), elPMMASurface2=$('pmmaSurface2');
+const elAjourL2=$('ajourLargeur2'), elAjourH2=$('ajourHauteur2');
+const elAjourSurfaceTotale=$('ajourSurfaceTotale');
+
+function currentAjourages(){
+  if(!elOptAjour.checked) return [];
+  const zones = [{largeur:elAjourL, hauteur:elAjourH, pmma:elPMMA}];
+  if(elOptAjour2.checked) zones.push({largeur:elAjourL2, hauteur:elAjourH2, pmma:elPMMA2});
+  return zones.map(zone => ({
+    largeur: Math.max(0, Number(zone.largeur.value || 0)),
+    hauteur: Math.max(0, Number(zone.hauteur.value || 0)),
+    surface: areaM2(zone.largeur.value, zone.hauteur.value),
+    label: zone.pmma.value,
+    prixM2: numFR(zone.pmma.options[zone.pmma.selectedIndex]?.dataset.price)
+  }));
+}
 
 const elAjourL = $('ajourLargeur');
 const elAjourH = $('ajourHauteur');
@@ -781,16 +829,18 @@ function refreshPMMACatalog(rows){
       if(label) pmmas.set(label, isFinite(priceM2)?priceM2:NaN);
     }
   });
-  const cur=elPMMA.value; elPMMA.innerHTML='';
-  const o0=document.createElement('option'); o0.value=''; o0.textContent='(aucun)'; elPMMA.appendChild(o0);
+  [elPMMA, elPMMA2].forEach(select => {
+  const cur=select.value; select.innerHTML='';
+  const o0=document.createElement('option'); o0.value=''; o0.textContent='(aucun)'; select.appendChild(o0);
   [...pmmas.entries()].forEach(([label, val])=>{
     const o=document.createElement('option');
     o.value=label;
     o.textContent = label;
     o.dataset.price = isFinite(val)?val:'';
-    elPMMA.appendChild(o);
+    select.appendChild(o);
   });
-  if([...pmmas.keys()].includes(cur)) elPMMA.value=cur;
+  if([...pmmas.keys()].includes(cur)) select.value=cur;
+  });
 }
 
 function autoFindPrice(keywordRe, type='m2'){
@@ -848,33 +898,21 @@ function compute(){
   }
   const base_interne_majoré = base_interne * coefSmall;
 
-  let ajourage_interne=0, pmma_interne=0, led_interne=0, pmmaSurf=0;
+  let ajourage_interne=0, pmma_interne=0, led_interne=0;
+  const ajourages = currentAjourages();
+  const pmmaSurf = ajourages.reduce((sum, zone) => sum + zone.surface, 0);
+  elPMMASurface.value = (ajourages[0]?.surface || 0).toFixed(3) + ' m²';
+  elPMMASurface2.value = (ajourages[1]?.surface || 0).toFixed(3) + ' m²';
+  elAjourSurfaceTotale.value = pmmaSurf.toFixed(3) + ' m²';
 
   if(elOptAjour.checked){
-    const ajL = Math.max(0, Number(elAjourL.value || 0));
-    const ajH = Math.max(0, Number(elAjourH.value || 0));
-
-    pmmaSurf = areaM2(ajL, ajH); // m² ajourés
-
-    if (elPMMASurface){
-      elPMMASurface.value = pmmaSurf.toFixed(3) + ' m²';
-    }
-
-    // ✅ Ajourage : minimum facturé = 1 m² (99€), puis 99€/m² au-delà
-    const ajourageFactureM2 = Math.max(1, pmmaSurf);
-    ajourage_interne = AJOURAGE_PRICE_M2 * ajourageFactureM2;
-
-    const selectedPMMA = elPMMA.options[elPMMA.selectedIndex];
-    let pmmaM2 = selectedPMMA && selectedPMMA.dataset.price ? Number(selectedPMMA.dataset.price) : NaN;
-    if(isFinite(pmmaM2)) pmma_interne = pmmaM2 * pmmaSurf;
-
+    // Une seule face : minimum de 1 m² appliqué à la somme des ajourages.
+    ajourage_interne = AJOURAGE_PRICE_M2 * Math.max(1, pmmaSurf);
+    pmma_interne = ajourages.reduce((sum, zone) =>
+      sum + (isFinite(zone.prixM2) ? zone.prixM2 * zone.surface : 0), 0);
     if(elLED.checked){
-      let ledM2 = autoFindPrice(/(led|eclairage|éclairage)/,'m2');
+      const ledM2 = autoFindPrice(/(led|eclairage|éclairage)/, 'm2');
       if(isFinite(ledM2)) led_interne = ledM2 * pmmaSurf;
-    }
-  } else {
-    if (elPMMASurface){
-      elPMMASurface.value = "0.000 m²";
     }
   }
 
@@ -969,6 +1007,7 @@ function compute(){
 /*** UI TOGGLES ***/
 function toggleBlocks(){
   elBlockAjour.classList.toggle('hidden', !elOptAjour.checked);
+  elBlockAjour2.classList.toggle('hidden', !elOptAjour2.checked);
   const fixVal = (document.querySelector('input[name="fixation"]:checked')||{}).value || 'aucune';
   elFixBoite.classList.toggle('hidden', fixVal!=='boite');
   elFixChassis.classList.toggle(
@@ -988,6 +1027,7 @@ function toggleBlocks(){
  [
     quantite, largeur, hauteur, plis,
     ajourLargeur, ajourHauteur,
+    elOptAjour2, elAjourL2, elAjourH2, elPMMA2,
     document.getElementById('lisseLongueur'),
     document.getElementById('lisseNb'),
     elOptTraverse, elTraverseLen, elTraverseQte,
@@ -1090,11 +1130,18 @@ compute();
       ];
 
       if (ajour){
-        const pmmaBits = [];
-        if (pmmaLabel) pmmaBits.push(pmmaLabel);
-        if (pmmaSurf>0) pmmaBits.push(`${pmmaSurf.toFixed(3)} m²`);
-        parts.push(`Ajouré${pmmaBits.length? ' + PMMA ('+pmmaBits.join(' · ')+')':''}`);
-        if (led) parts.push(`LED`);
+        const zones = currentAjourages();
+        if(zones.some(zone => !(zone.largeur > 0) || !(zone.hauteur > 0))){
+          alert("Renseignez la largeur et la hauteur de chaque ajourage activé.");
+          return;
+        }
+        zones.forEach((zone, index) => {
+          parts.push(`Ajourage ${index + 1} : ${zone.largeur} × ${zone.hauteur} mm (${zone.surface.toFixed(3)} m²)${zone.label ? ' — ' + zone.label : ''}`);
+        });
+        if (led) {
+          const surfaceTotale = zones.reduce((sum, zone) => sum + zone.surface, 0);
+          parts.push(`Éclairage LED : ${surfaceTotale.toFixed(3)} m² au total`);
+        }
       }
 
       if (fixVal==='boite'){
