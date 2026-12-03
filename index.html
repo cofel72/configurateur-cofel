@@ -276,7 +276,7 @@ tr.quote-group-row td{
   </style>
   <link rel="stylesheet" href="/styles/cofel-theme-apple-dark.css">
 <link rel="stylesheet" href="/styles/cofel-quote-tools.css?v=1">
-<script src="/js/cofel-config-session.js?v=1"></script>
+<script src="/js/cofel-config-session.js?v=2"></script>
 </head>
 <body>
 
@@ -315,6 +315,11 @@ tr.quote-group-row td{
           <a class="app" href="/configurateurs/configurateur-tole-tablette.html">
             <p class="title">Tôle Tablette</p>
             <p class="hint">Ajourage, PMMA, châssis…</p>
+          </a>
+
+          <a class="app" href="/configurateurs/configurateur-caissons-lumineux.html">
+            <p class="title">Caissons lumineux</p>
+            <p class="hint">Simple / double face, profil aluminium, PMMA &amp; LED</p>
           </a>
 
           <a class="app" href="/configurateurs/configurateur-enseigne-drapeau.html">
@@ -1209,6 +1214,7 @@ function addTransportLine(payload){
     if (t.includes("BOITIER") || t.includes("BOÎTIER")) return EBP_ARTICLE_MAP.LETTRE_BOITIER;
 
     // Tôlerie / Dibond
+    if (t.includes("CAISSON LUMINEUX")) return EBP_FALLBACK_ARTICLE;
     if (t.includes("TOLERIE") || t.includes("TÔLERIE") || t.includes("DIBOND")) return EBP_ARTICLE_MAP.TOLERIE_ALU_DIBOND;
 
     // Supports SR

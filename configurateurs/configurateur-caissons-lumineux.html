@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Configurateur — Caissons lumineux | Cofel</title>
+<script src="/auth/lock.js" type="module"></script>
+<link rel="stylesheet" href="/styles/cofel.css">
+<link rel="stylesheet" href="/styles/cofel-components.css">
+<link rel="stylesheet" href="/styles/cofel-glass.css">
+<link rel="stylesheet" href="/styles/cofel-theme-apple-dark.css">
+<link rel="stylesheet" href="/styles/cofel-button-theme.css">
+<link rel="stylesheet" href="/styles/cofel-quote-tools.css?v=1">
+<style>
+[hidden]{display:none!important}
+.caisson-wrap{max-width:1120px;margin:24px auto;padding:0 16px 40px;color:var(--txt,#fff)}
+.caisson-wrap fieldset,.caisson-result{min-width:0;margin:0 0 20px;padding:20px;border:1px solid rgba(255,255,255,.16);border-radius:18px;background:rgba(255,255,255,.04)}
+.caisson-wrap legend{font-weight:750;padding:0 8px}
+.caisson-wrap .grid{grid-template-columns:repeat(auto-fit,minmax(210px,1fr))}
+.caisson-wrap label{display:block;font-weight:650;margin-bottom:8px}
+.caisson-wrap input,.caisson-wrap select{width:100%;padding:12px;border-radius:10px;border:1px solid rgba(255,255,255,.2);background:#242426;color:#fff;font:inherit}
+.caisson-wrap select option{background:#242426;color:#fff}
+.caisson-wrap .hint{color:var(--txt-dim,#bbb);line-height:1.55;font-size:14px}
+.caisson-metrics{display:flex;flex-wrap:wrap;gap:12px;margin:18px 0 0}
+.caisson-metrics p{flex:1;min-width:170px;margin:0;padding:14px;border:1px solid rgba(255,255,255,.12);border-radius:12px}
+.caisson-metrics strong{display:block;margin-top:8px;font-size:20px}
+#status{padding:14px;border-radius:12px;background:rgba(255,194,81,.12);border:1px solid rgba(255,194,81,.4)}
+#recap{line-height:1.6}
+#btnAddDevis:disabled{opacity:.45;cursor:not-allowed}
+#saved{min-height:24px}
+@media(max-width:600px){.cofel-title{display:none}.cofel-header .row{flex-wrap:wrap}.caisson-wrap fieldset{padding:14px}}
+</style>
+<script src="/js/cofel-config-session.js?v=2"></script>
+</head>
+<body data-product-type="Caissons lumineux">
+<header class="cofel-header"><div class="row">
+<a class="cofel-back" href="/index.html#recapDevis">⬅ Retour accueil (Devis)</a>
+<div class="cofel-brand"><img src="/assets/ESO-rect1.png" alt="ESO"><h1 class="cofel-title">Configurateur — Caissons lumineux</h1></div>
+</div></header>
+<main class="caisson-wrap">
+<h1>Caissons lumineux</h1>
+<p class="hint">Caisson en profilé aluminium, face PMMA blanc diffusant et éclairage par modules LED.</p>
+<fieldset><legend>Configuration</legend><div class="grid">
+<div><label for="typeCaisson">Type de caisson</label><select id="typeCaisson"><option value="simple">Simple face</option><option value="double">Double face</option></select></div>
+<div><label for="largeur">Largeur (mm)</label><input id="largeur" type="number" min="1" step="1" placeholder="Ex : 1500" required></div>
+<div><label for="hauteur">Hauteur (mm)</label><input id="hauteur" type="number" min="1" step="1" placeholder="Ex : 500" required></div>
+<div><label for="profil">Relief du caisson</label><select id="profil"><option value="70">70 mm — retour 21 mm</option><option value="115">115 mm — retour 21 mm</option><option value="160">160 mm — retour 40 mm</option></select></div>
+<div><label for="finition">Finition du profil aluminium</label><select id="finition"><option value="brut">Brut</option><option value="ans">ANS</option><option value="laque">Laqué RAL</option></select></div>
+<div id="ralField" hidden><label for="ral">Référence RAL</label><input id="ral" type="text" maxlength="60" placeholder="Ex : 7016"></div>
+<div><label for="quantite">Quantité de caissons identiques</label><input id="quantite" type="number" min="1" step="1" value="1" required></div>
+</div>
+<p class="hint">Retour du profil sur la face : <strong id="retour">21 mm</strong>.</p>
+<p id="limites" class="hint"></p>
+<div class="caisson-metrics">
+<p>Pourtour par caisson<strong id="perimetre">—</strong></p>
+<p>Surface d’une face<strong id="surface">—</strong></p>
+<p>Surface totale PMMA / LED<strong id="surfaceFaces">—</strong></p>
+</div></fieldset>
+<fieldset><legend>Composition incluse</legend><p id="composition"></p></fieldset>
+<section class="caisson-result" aria-label="Prix du caisson">
+<p id="status" role="status" aria-live="polite">Renseignez les dimensions du caisson.</p>
+<div class="caisson-metrics">
+<p>Prix unitaire HT<strong id="prixUHT">—</strong></p>
+<p>Total HT<strong id="prixHT">—</strong></p>
+<p>Total TTC (TVA 20 %)<strong id="prixTTC">—</strong></p>
+</div>
+<p id="recap"></p>
+<button id="btnAddDevis" class="btn" type="button" disabled>➕ Ajouter au devis</button>
+<p id="saved" role="status" aria-live="polite"></p>
+</section>
+</main>
+<footer class="cofel-footer">© Cofel — ZA du Perquoi, 72560 Changé — SIRET 927 659 458 00024 — TVA FR80927659458</footer>
+<script src="/js/devis-core.js"></script>
+<script src="/js/caissons-pricing.js?v=1"></script>
+<script src="/js/configurateur-caissons.js?v=1"></script>
+<script src="/js/cofel-tracking.js"></script>
+</body></html>

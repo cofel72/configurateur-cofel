@@ -3,7 +3,7 @@
   "use strict";
   const STORE = "devisCourant_v1";
   const PAGES = [
-    "configurateur-tole-tablette", "configurateur-lettre-boitier",
+    "configurateur-caissons-lumineux", "configurateur-tole-tablette", "configurateur-lettre-boitier",
     "configurateur-lettres-PVC", "configurateur-totems",
     "configurateur-enseigne-drapeau", "configurateur-rampe-lumineuse",
     "configurateur-tolerie-dibond", "configurateur-lettre-alu-alupvc",
