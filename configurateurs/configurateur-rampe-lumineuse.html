@@ -81,6 +81,10 @@
         Laquage de la rampe
       </span>
     </label>
+    <div id="laquageRalField" class="hidden" style="margin-top:10px">
+      <label for="laquageRal">Référence RAL du laquage (4 chiffres)</label>
+      <input type="text" id="laquageRal" inputmode="numeric" pattern="[0-9]{4}" maxlength="4" placeholder="Ex : 7016" />
+    </div>
   </fieldset>
   <!-- Résultats -->
   <div class="result">
@@ -177,6 +181,7 @@ function compute(){
 function toggleBlocks(){
   const fixVal = document.querySelector('input[name="fixation"]:checked').value;
   elBlocDeport.classList.toggle('hidden', fixVal !== 'platine');
+  $('laquageRalField').classList.toggle('hidden', !elOptLaquage.checked);
 }
 
 ['input','change'].forEach(evt=>{
@@ -211,7 +216,13 @@ document.getElementById('btnAddDevis').addEventListener('click',()=>{
         let designation = `Rampe lumineuse (PLL) — L ${Lmm} mm — Fixation ${fixVal}`;
 
     if(elOptLaquage && elOptLaquage.checked){
-      designation += ` — Laquage`;
+      const ral = $('laquageRal').value.trim();
+      if(ral && !/^[0-9]{4}$/.test(ral)){
+        alert("Renseignez un RAL à 4 chiffres (exemple : 7016).");
+        $('laquageRal').focus();
+        return;
+      }
+      designation += ` — Laquage${ral ? ' RAL : ' + ral : ''}`;
     }
 
     Devis.addLine({
