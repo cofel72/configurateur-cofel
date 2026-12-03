@@ -253,6 +253,11 @@
         </div>
       </div>
 
+      <div id="laquageRalField" class="hidden">
+        <label for="laquageRal">Référence RAL du laquage</label>
+        <input type="text" id="laquageRal" maxlength="60" placeholder="Ex : 7016" />
+      </div>
+
       <!-- ✅ Bouton RAL + popup (désactivé si pas “prélaqué”) -->
       <div style="display:flex;justify-content:flex-end;align-items:flex-start;">
         <button type="button" id="btnRal" class="ral-btn" aria-haspopup="dialog">
@@ -672,6 +677,7 @@ function updateRalBtn(){
   const btn = document.getElementById("btnRal");
   if(!btn) return;
   const mat = (document.querySelector('input[name="matiere"]:checked')||{}).value || "prelaque";
+  document.getElementById("laquageRalField").classList.toggle("hidden", mat !== "laque");
   const enabled = (mat === "prelaque");
   btn.disabled = !enabled;
   btn.title = enabled
@@ -1128,6 +1134,9 @@ compute();
         `Plis : ${Pmm} mm`,
         MAT_LABELS[mat] || "Tôle aluminium 20/10"
       ];
+
+      const ralLaquage = document.getElementById('laquageRal').value.trim();
+      if(mat === 'laque' && ralLaquage) parts.push(`RAL : ${ralLaquage}`);
 
       if (ajour){
         const zones = currentAjourages();
