@@ -31,7 +31,7 @@
     const perimetre = perimetreMM/1000;
     const surface = largeur*hauteur/1e6;
     const faces = type==="double" ? 2 : 1;
-    const retour = profil===160 ? 40 : 21;
+    const retour = profil===160 ? 40 : profil===70 ? 15 : 21;
     const common = {type,finition,profil,largeur,hauteur,quantite,perimetre,surface,faces,retour,discount};
     const limit = type==="simple" ? hauteur<=1000 : largeur<=1000;
     const tranche = tarifs[type].find(t=>perimetreMM<=t.max);

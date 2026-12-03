@@ -17,7 +17,7 @@
     const double=$("typeCaisson").value==="double";
     Array.from($("profil").options).forEach(o=>{o.disabled=double && o.value!=="160";});
     if(double) $("profil").value="160";
-    $("retour").textContent=$("profil").value==="160" ? "40 mm" : "21 mm";
+    $("retour").textContent=$("profil").value==="160" ? "40 mm" : $("profil").value==="70" ? "15 mm" : "21 mm";
     $("limites").textContent=double
       ? "Double face : largeur maximale 1 000 mm ; pourtour maximal 6 m."
       : "Simple face : hauteur maximale 1 000 mm ; pourtour maximal 9 m en profil 70 mm et 14 m en profils 115 / 160 mm.";
