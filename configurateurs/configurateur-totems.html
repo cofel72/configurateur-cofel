@@ -417,6 +417,11 @@
 
       </div>
 
+<div id="laquageRalField" class="hidden" style="margin-top:10px">
+      <label for="laquageRal">Référence RAL du laquage (4 chiffres)</label>
+      <input type="text" id="laquageRal" inputmode="numeric" pattern="[0-9]{4}" maxlength="4" placeholder="Ex : 7016" />
+    </div>
+
       <label for="quantite">Quantité</label>
       <input type="number" id="quantite" value="1" min="1"/>
     </fieldset>
@@ -959,6 +964,7 @@ function closeRalModal(){
 }
 
 function updateRalBtn(){
+  document.getElementById("laquageRalField").classList.toggle("hidden", !elOptRAL.checked);
   const btn = document.getElementById("btnRal");
   if(!btn) return;
 
@@ -1512,7 +1518,10 @@ loadAll().then(() => window.CofelConfig.markReady());
       const opts = selectedOptionsList();
 
       const ralChecked = document.getElementById('optRAL') && document.getElementById('optRAL').checked;
-      if(ralChecked) opts.push('Laquage au RAL');
+      if(ralChecked){
+        const ral = getLaquageRal();
+        opts.push('Laquage au RAL' + (ral ? ' : ' + ral : ''));
+      }
 
       // ✅ Ajourage Totem dans la désignation
       const ajOn = document.getElementById('optAjourTotem') && document.getElementById('optAjourTotem').checked;
@@ -1545,7 +1554,17 @@ loadAll().then(() => window.CofelConfig.markReady());
   });
 })();
 </script>
-  <script src="/js/cofel-tracking.js"></script>
+  <script>
+function getLaquageRal(){
+  const ral = document.getElementById('laquageRal').value.trim();
+  if(ral && !/^[0-9]{4}$/.test(ral)){
+    document.getElementById('laquageRal').focus();
+    throw new Error("Renseignez un RAL à 4 chiffres (exemple : 7016).");
+  }
+  return ral;
+}
+</script>
+<script src="/js/cofel-tracking.js"></script>
 </body>
 </html>
 

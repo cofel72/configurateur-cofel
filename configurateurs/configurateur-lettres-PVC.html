@@ -67,6 +67,11 @@
       <label><input type="checkbox" id="optLisse"> Pose sur lisse</label>
     </div>
 
+<div id="laquageRalField" class="hidden" style="margin-top:10px">
+      <label for="laquageRal">Référence RAL du laquage (4 chiffres)</label>
+      <input type="text" id="laquageRal" inputmode="numeric" pattern="[0-9]{4}" maxlength="4" placeholder="Ex : 7016" />
+    </div>
+
     <div id="semelleNotice" class="notice-glass hidden">
       PVC 19 mm avec PMMA 19 mm encastré de 3 mm :
       16 mm de PMMA visibles, épaisseur totale 35 mm, sans débord.
@@ -398,6 +403,7 @@ function calcTotalsNet(row, q) {
    AFFICHAGE DU PRIX
 ================================ */
 function compute() {
+  $("laquageRalField").classList.toggle("hidden", !$("optLaquage").checked);
   const h = parseFloat($("hauteur").value) || 0;
   const e = parseFloat($("epaisseur").value) || 0;
   const q = Math.max(1, parseInt($("quantite").value) || 1);
@@ -503,7 +509,8 @@ $("btnAddDevis").addEventListener("click", () => {
       : `Lettre PVC ${h} mm (ép. ${e} mm)`;
 
     if (laq) {
-      designation += " — Laquage";
+      const ral = getLaquageRal();
+      designation += " — Laquage" + (ral ? " RAL : " + ral : "");
     }
 
     if (fix) {
@@ -540,6 +547,16 @@ $("btnAddDevis").addEventListener("click", () => {
 });
 </script>
 
+<script>
+function getLaquageRal(){
+  const ral = document.getElementById('laquageRal').value.trim();
+  if(ral && !/^[0-9]{4}$/.test(ral)){
+    document.getElementById('laquageRal').focus();
+    throw new Error("Renseignez un RAL à 4 chiffres (exemple : 7016).");
+  }
+  return ral;
+}
+</script>
 <script src="/js/cofel-tracking.js"></script>
 
 </body>
