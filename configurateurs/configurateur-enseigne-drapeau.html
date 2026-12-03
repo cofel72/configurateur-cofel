@@ -244,6 +244,11 @@
         <div id="helpFinition" class="hint"></div>
       </div>
 
+      <div id="laquageRalField" class="hidden">
+        <label for="laquageRal" id="laquageRalLabel">Référence RAL du laquage</label>
+        <input type="text" id="laquageRal" maxlength="60" placeholder="Ex : 7016" />
+      </div>
+
       <!-- ✅ Bouton RAL (comme Tôle Tablette) -->
       <div style="display:flex;justify-content:flex-end;align-items:flex-start;">
         <button type="button" id="btnRal" class="ral-btn" aria-haspopup="dialog">
@@ -487,6 +492,10 @@ function updateRalBtn(){
   if(!btn) return;
 
   const fin = getFinition();
+  document.getElementById("laquageRalField").classList.toggle("hidden", !["laque", "ajour", "pmma_df"].includes(fin));
+  document.getElementById("laquageRalLabel").textContent = fin === "pmma_df"
+    ? "Référence RAL des chants"
+    : "Référence RAL du laquage";
   const rPre = document.querySelector('input[name="finition"][value="prelaque"]');
   const preAvailable = rPre ? !rPre.disabled : true;
 
@@ -896,6 +905,7 @@ $('btnReset').onclick = ()=>{
   elForme.value = '';
   elDim.value   = '';
   elQ.value     = 1;
+  $('laquageRal').value = '';
 
   // reset finition
   const rPre = document.querySelector('input[name="finition"][value="prelaque"]');
@@ -948,6 +958,11 @@ $('btnAddDevis').onclick = ()=>{
   const forme = $('forme').value;
   const dim   = $('dimension').value;
   const fin = getFinitionLabel();
+  const finition = getFinition();
+  const ral = $('laquageRal').value.trim();
+  const ralDesignation = ral && ["laque", "ajour", "pmma_df"].includes(finition)
+    ? (finition === "pmma_df" ? `Chants laqués RAL : ${ral}` : `RAL : ${ral}`)
+    : null;
 
   const pot   = $('potence').value;
 
@@ -955,6 +970,7 @@ $('btnAddDevis').onclick = ()=>{
     forme,
     dim,
     fin,
+    ralDesignation,
     pot ? `potence ${pot} mm` : null
   ].filter(Boolean).join(' — ');
 
