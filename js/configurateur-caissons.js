@@ -23,8 +23,8 @@
       : "Simple face : hauteur maximale 1 000 mm ; pourtour maximal 9 m en profil 70 mm et 14 m en profils 115 / 160 mm.";
     $("ralField").hidden=$("finition").value!=="laque";
     $("composition").textContent=double
-      ? "Deux faces PMMA blanc diffusant 4 mm et éclairage par modules LED sur les deux surfaces."
-      : "Une face PMMA blanc diffusant 4 mm, éclairage par modules LED et fond ACM 3 mm type Dibond.";
+      ? "Deux faces PMMA blanc diffusant 4 mm et éclairage LED sur les deux surfaces."
+      : "Une face PMMA blanc diffusant 4 mm, éclairage LED et fond ACM 3 mm type Dibond.";
     const r=window.CofelCaissons.calculate(values());
     $("perimetre").textContent=Number.isFinite(r.perimetre)?r.perimetre.toLocaleString("fr-FR",{maximumFractionDigits:3})+" m":"—";
     $("surface").textContent=Number.isFinite(r.surface)?r.surface.toLocaleString("fr-FR",{maximumFractionDigits:3})+" m²":"—";

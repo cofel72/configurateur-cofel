@@ -65,7 +65,7 @@
       "Profil aluminium "+finishes[r.finition]+(r.finition==="laque" && ral ? " "+ral.trim() : ""),
       "Relief "+r.profil+" mm · retour sur la face "+r.retour+" mm",
       r.faces+" face"+(r.faces>1?"s":"")+" PMMA blanc diffusant 4 mm",
-      "Éclairage par modules LED"
+      "Éclairage LED"
     ];
     if(r.type==="simple") parts.push("Fond ACM 3 mm type Dibond");
     return parts.join(" — ");
