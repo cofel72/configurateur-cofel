@@ -13,6 +13,27 @@
 <link rel="stylesheet" href="/styles/cofel-button-theme.css" />
 <link rel="stylesheet" href="/styles/cofel-quote-tools.css?v=1">
 <script src="/js/cofel-config-session.js?v=1"></script>
+
+<style>
+.pll-preview{margin:0 0 24px;padding:22px;border:1px solid rgba(255,255,255,.15);border-radius:18px;background:linear-gradient(145deg,rgba(255,255,255,.075),rgba(255,255,255,.025))}
+.pll-preview h2{margin:0 0 8px;font-size:21px;color:var(--txt,#fff)}
+.pll-preview-intro{margin:0 0 18px;color:var(--txt-dim,#bbb);line-height:1.5}
+.pll-preview-grid{display:grid;grid-template-columns:minmax(0,.8fr) minmax(0,1.4fr);gap:16px}
+.pll-figure{margin:0;min-width:0;border:1px solid rgba(255,255,255,.12);border-radius:14px;overflow:hidden;background:rgba(255,255,255,.025)}
+.pll-image-button{display:block;width:100%;padding:12px;border:0;border-radius:0;background:#fff;cursor:zoom-in}
+.pll-image-button img{display:block;width:100%;height:245px;object-fit:contain}
+.pll-figure figcaption{padding:14px;color:var(--txt,#fff);line-height:1.5}
+.pll-figure figcaption strong{display:block;margin-bottom:4px}
+.pll-figure figcaption span{display:block;font-size:13px;color:var(--txt-dim,#bbb)}
+.pll-zoom-hint{margin:14px 0 0;color:var(--txt-dim,#bbb);font-size:12px}
+.pll-zoom{width:min(1200px,96vw);max-width:96vw;max-height:92dvh;padding:14px;border:1px solid #555;border-radius:16px;background:#171719;color:#fff;box-shadow:0 20px 70px #0008}
+.pll-zoom::backdrop{background:rgba(0,0,0,.8)}
+.pll-zoom-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:12px}
+.pll-zoom-head h2{margin:0;font-size:18px}
+.pll-zoom-close{padding:9px 14px;border:1px solid #666;border-radius:9px;background:#333;color:#fff;cursor:pointer}
+.pll-zoom img{display:block;width:100%;max-height:75dvh;object-fit:contain;background:#fff;border-radius:8px}
+@media(max-width:700px){.cofel-title{display:none}.cofel-brand{min-width:0}.pll-preview{padding:14px}.pll-preview-grid{grid-template-columns:1fr}.pll-image-button img{height:auto;max-height:300px}.pll-preview h2{font-size:19px}}
+</style>
 </head>
 
 <body>
@@ -32,6 +53,27 @@
 <div class="cofel-container">
 
   <h1>Rampe lumineuse (PLL)</h1>
+
+
+  <section class="pll-preview" aria-labelledby="pllPreviewTitle">
+    <h2 id="pllPreviewTitle">Découvrez le profilé de votre rampe</h2>
+    <p class="pll-preview-intro">Visualisez la rampe et sa coupe technique avant de composer votre devis.</p>
+    <div class="pll-preview-grid">
+      <figure class="pll-figure">
+        <button type="button" class="pll-image-button" data-pll-image="/assets/rampe-pll-vue.webp" data-pll-title="Vue de la rampe lumineuse" aria-label="Agrandir la photo de la rampe lumineuse" aria-haspopup="dialog">
+          <img src="/assets/rampe-pll-vue.webp" alt="Rampe lumineuse PLL : profilé aluminium, embout et exemple de fixation avec déport." width="1029" height="922" decoding="async">
+        </button>
+        <figcaption><strong>Vue de la rampe</strong><span>Profilé aluminium, embout et exemple de fixation avec déport.</span></figcaption>
+      </figure>
+      <figure class="pll-figure">
+        <button type="button" class="pll-image-button" data-pll-image="/assets/rampe-pll-coupe.webp" data-pll-title="Coupe technique du profilé" aria-label="Agrandir la coupe technique du profilé" aria-haspopup="dialog">
+          <img src="/assets/rampe-pll-coupe.webp" alt="Coupe technique du profilé : largeur 168 mm, hauteur totale 77 mm, tubes LED et plaque diffusante en polycarbonate à clipser." width="1802" height="873" decoding="async">
+        </button>
+        <figcaption><strong>Coupe technique du profilé</strong><span>Largeur 168 mm · hauteur totale 77 mm · diffuseur en polycarbonate à clipser.</span></figcaption>
+      </figure>
+    </div>
+    <p class="pll-zoom-hint">Cliquez sur un visuel pour l’agrandir.</p>
+  </section>
 
   <!-- Dimensions -->
   <fieldset>
@@ -239,6 +281,31 @@ document.getElementById('btnAddDevis').addEventListener('click',()=>{
 });
 </script>
 <script src="/js/cofel-tracking.js"></script>
+
+<dialog id="pllZoom" class="pll-zoom" aria-labelledby="pllZoomTitle">
+  <div class="pll-zoom-head"><h2 id="pllZoomTitle">Vue du profilé</h2><button type="button" class="pll-zoom-close">Fermer ✕</button></div>
+  <img id="pllZoomImage" alt="">
+</dialog>
+<script>
+(function(){
+  const dialog=document.getElementById("pllZoom");
+  const image=document.getElementById("pllZoomImage");
+  document.querySelectorAll("[data-pll-image]").forEach(button=>{
+    button.addEventListener("click",()=>{
+      image.src=button.dataset.pllImage;
+      image.alt=button.querySelector("img").alt;
+      document.getElementById("pllZoomTitle").textContent=button.dataset.pllTitle;
+      dialog.showModal();
+    });
+  });
+  dialog.querySelector("button").addEventListener("click",()=>dialog.close());
+  dialog.addEventListener("click",event=>{
+    if(event.target!==dialog) return;
+    const rect=dialog.getBoundingClientRect();
+    if(event.clientX<rect.left || event.clientX>rect.right || event.clientY<rect.top || event.clientY>rect.bottom) dialog.close();
+  });
+})();
+</script>
 </body>
 </html>
 
