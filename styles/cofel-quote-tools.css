@@ -1,4 +1,10 @@
-.cofel-has-summary { padding-bottom: 102px !important; }
+.cofel-has-summary { padding-bottom: 0 !important; }
+/* Un espace dans le flux reste défilable même lorsque le body est limité à 100 % de hauteur. */
+.cofel-has-summary::after {
+  content: ""; display: block; clear: both;
+  height: calc(180px + env(safe-area-inset-bottom, 0px));
+  flex-shrink: 0; pointer-events: none;
+}
 .cofel-quote-summary {
   position: fixed; z-index: 900; bottom: 0; left: 0; right: 0;
   display: flex; align-items: center; justify-content: space-between; gap: 16px;
@@ -47,3 +53,5 @@
 }
 @media print { .cofel-quote-summary, .cofel-edit-banner { display:none !important; } .cofel-has-summary { padding-bottom:0 !important; } }
 
+
+@media print { .cofel-has-summary::after { display:none !important; } }
