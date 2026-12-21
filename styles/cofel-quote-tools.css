@@ -16,10 +16,10 @@
 }
 .cofel-quote-summary strong { margin-left: 18px; font-size: 18px; white-space: nowrap; }
 .cofel-quote-summary a, .cofel-edit-banner a {
-  color: #fff; text-decoration: none; padding: 8px 14px; border: 1px solid #a38aba;
+  color: #fff; text-decoration: none; padding: 8px 14px; border: 1px solid rgba(255,255,255,.24);
   border-radius: 10px; white-space: nowrap;
 }
-.cofel-quote-summary a:hover, .cofel-edit-banner a:hover { background: #4d3566; }
+.cofel-quote-summary a:hover, .cofel-edit-banner a:hover { background: rgba(255,255,255,.16); }
 .cofel-quote-summary a {
   border-color: rgba(255,255,255,.24);
   background: linear-gradient(180deg, rgba(255,255,255,.12), rgba(255,255,255,.04));
@@ -27,9 +27,17 @@
 }
 .cofel-quote-summary a:hover { background: rgba(255,255,255,.16); }
 .cofel-has-summary #btnAddDevis, .cofel-has-summary .cofel-fab { bottom: 92px !important; }
-.cofel-edit-banner { margin: 16px auto; max-width: 1160px; padding: 16px 20px; border: 1px solid #a38aba; border-radius: 14px; background:#2e213e; color:#fff; }
+.cofel-edit-banner {
+  margin: 16px auto; max-width: 1160px; padding: 16px 20px;
+  border: 1px solid rgba(255,255,255,.18); border-radius: 14px;
+  background: linear-gradient(180deg, #303032, #161618); color: #fff;
+  box-shadow: 0 8px 24px rgba(0,0,0,.24);
+}
 .cofel-edit-banner p { margin: 0 0 14px; }
-.cofel-edit-banner a { display:inline-block; margin:0 10px 4px 0; }
+.cofel-edit-banner a {
+  display:inline-block; margin:0 10px 4px 0;
+  background: linear-gradient(180deg, rgba(255,255,255,.12), rgba(255,255,255,.04));
+}
 .cofel-compatibility-notice {
   margin-top: 14px; padding: 12px 14px; border-left: 3px solid #dfb461;
   background: rgba(223,180,97,.12); color: #ffe2ad; font-size: 14px; line-height:1.5;
