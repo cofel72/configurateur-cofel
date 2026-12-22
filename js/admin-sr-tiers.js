@@ -1,160 +1,174 @@
 (function(){
 "use strict";
 const $=id=>document.getElementById(id);
+const API="https://cofel-auth.sonveven.workers.dev";
 const KEY="cofel_admin_sr_tiers_drafts_v1";
+const model=window.CofelSRTiers;
 const money=n=>n.toLocaleString("fr-FR",{style:"currency",currency:"EUR"});
-let drafts=[],loaded=false,dirty=false,searchClients=[];
-let selected="",selectedLabel="";
+const norm=s=>String(s).normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().trim();
+let store={version:2,records:[],groups:[]},clients=[],groups=[],targets=[],selected=null,selectedLabel="",dirty=false,loaded=false,busy=false;
 function message(text,error=false){$("srTierMsg").textContent=text;$("srTierMsg").style.color=error?"#ffb3b3":"#ddd";}
-function readDrafts(){
- try{
-  const data=JSON.parse(localStorage.getItem(KEY)||'{"version":1,"records":[]}');
-  if(data.version!==1||!Array.isArray(data.records))throw Error("format");
-  drafts=data.records.map(CofelSRTiers.validate);
- }catch(e){drafts=[];message("Les fiches locales n’ont pas pu être lues. Importez une sauvegarde ou enregistrez une nouvelle fiche.",true);}
-}
-function current(){
+function read(){return model.readStore(localStorage.getItem(KEY));}
+try{store=read();}catch(e){message(e.message+" Importez une sauvegarde.",true);}
+function values(){
  const number=id=>$(id).value.trim()===""?NaN:Number($(id).value);
- const previous=drafts.find(r=>r.email===$("srTierClient").value);
- return {email:$("srTierClient").value,year:number("srTierYear"),ca:number("srTierCA"),
-  base:previous?.base??0,minimum:previous?.minimum??0,enabled:$("srTierEnabled").checked};
+ return {year:number("srTierYear"),ca:number("srTierCA"),enabled:$("srTierEnabled").checked};
+}
+function memberList(id){return clients.filter(c=>String(c.group_id??"")===id);}
+function label(target){
+ return target.kind==="group"?"Groupe — "+target.name+" ("+memberList(target.id).length+" client(s))":"Client — "+target.name+" — "+target.email;
+}
+function updateSave(){
+ ["srTierClientSearch","srTierSearchScope","srTierYear","srTierCA","srTierEnabled","srTierRetry","srTierImport","srTierExport"].forEach(id=>$(id).disabled=busy);
+ $("srTierSave").disabled=busy||!selected||$("srTierClientSearch").value!==selectedLabel;
+ $("srTierSave").textContent=selected?.kind==="group"?"Enregistrer pour tout le groupe":"Enregistrer";
 }
 function preview(){
  try{
-  const v=current();
-  // Le palier dépend du CA, indépendamment des hypothèses internes de majoration.
-  const r=CofelSRTiers.calculate(v.ca,12,0,true);
+  const v=values(),r=model.calculate(v.ca,12,0,true);
   $("srTierResult").textContent="Palier "+r.tier+" — avantage : "+r.tier+" %.";
-  $("srTierExample").textContent=(!v.enabled?"Avantage non retenu pour ce client. ":"Avantage prévu pour ce client. ")+(r.next===null?"Palier maximal atteint.":"Prochain palier : "+money(r.next)+" de CA HT.");
+  $("srTierExample").textContent=(!v.enabled?"Avantage non retenu. ":"Avantage prévu. ")+(r.next===null?"Palier maximal atteint.":"Prochain palier : "+money(r.next)+" de CA HT.");
  }catch(e){$("srTierResult").textContent="Renseignez le chiffre d’affaires annuel HT.";$("srTierExample").textContent="";}
 }
-function loadSelection(){
- const d=drafts.find(r=>r.email===$("srTierClient").value);
- $("srTierYear").value=d?.year??new Date().getFullYear()-1;
- $("srTierCA").value=d?.ca??"";
- $("srTierEnabled").checked=d?.enabled??false;
- dirty=false;preview();
- message(d?"Fiche préparatoire chargée depuis ce navigateur.":"Renseignez les valeurs puis enregistrez la fiche préparatoire.");
+function renderMembers(){
+ const isGroup=selected?.kind==="group";
+ $("srTierMembers").hidden=!isGroup;
+ $("srTierMembersList").replaceChildren();
+ if(!isGroup)return;
+ const members=memberList(selected.id);
+ $("srTierMembersTitle").textContent=members.length+" client(s) concernés";
+ members.forEach(c=>{const li=document.createElement("li");li.textContent=(c.company||c.email)+" — "+c.email;$("srTierMembersList").append(li);});
 }
-async function loadClients(){
- if(loaded)return;
- try{
-  const r=await fetch("https://cofel-auth.sonveven.workers.dev/clients");
-  if(!r.ok)throw Error("HTTP");
-  const data=await r.json();if(!Array.isArray(data.clients))throw Error("format");
-  const clients=data.clients.slice().sort((a,b)=>String(a.company||a.email).localeCompare(String(b.company||b.email),"fr"));
-  const emails=new Set();
-  searchClients=[];
-  clients.forEach(c=>{
-    const email=String(c.email||"").trim().toLowerCase();
-    if(!email||emails.has(email))return;
-    emails.add(email);
-    searchClients.push({email,label:(c.company||email)+" — "+email});
-  });
-  drafts.forEach(d=>{
-    if(!emails.has(d.email)){searchClients.push({email:d.email,label:d.email+" (fiche sauvegardée)"});emails.add(d.email);}
-  });
-  renderClientResults();
-  loaded=true;
- }catch(e){message("Impossible de charger la liste des clients. Cliquez sur Réessayer.",true);}
+function selectionForm(){
+ let record=null;
+ if(selected?.kind==="group")record=store.groups.find(g=>g.id===selected.id);
+ else if(selected)record=store.records.find(r=>r.email===selected.email);
+ $("srTierYear").value=record?.year??new Date().getFullYear()-1;
+ $("srTierCA").value=record?.ca??"";
+ $("srTierEnabled").checked=record?.enabled??false;
+ $("srTierCALabel").textContent=selected?.kind==="group"?"CA annuel HT du groupe (€)":"CA annuel HT de référence (€)";
+ $("srTierEnabledLabel").textContent=selected?.kind==="group"?"Prévoir cet avantage pour tous les clients du groupe":"Prévoir l’avantage par palier pour ce client";
+ $("srTierScopeInfo").textContent=selected?.kind==="group"
+  ?"Saisissez le CA total du groupe : son palier sera reporté sur chacun de ses membres actuels."
+  :record?.sourceGroup?"Cette fiche reprend le CA et le palier du groupe "+record.sourceGroup.name+". Enregistrer ici modifiera uniquement ce client.":"";
+ dirty=false;preview();renderMembers();updateSave();
+ message(record?"Fiche préparatoire chargée depuis ce navigateur.":"Renseignez le CA puis enregistrez.");
 }
-readDrafts();
-document.querySelector('[data-tab="sr-tiers"]').addEventListener("click",loadClients);
-$("srTierRetry").addEventListener("click",()=>{loaded=false;loadClients();});
-function searchKey(value){
- return String(value).normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().trim();
+function resetSelection(){
+ selected=null;selectedLabel="";
+ $("srTierClient").value="";$("srTierClientSearch").value="";
+ $("srTierChosen").textContent="Aucun client ou groupe sélectionné.";
+ $("srTierClientResults").hidden=true;selectionForm();
 }
-function chooseClient(client){
- if(client.email!==selected && dirty && !confirm("Changer de client et abandonner les modifications non enregistrées ?"))return;
- const changed=client.email!==selected;
- selected=client.email;selectedLabel=client.label;
- $("srTierClient").value=selected;
- $("srTierClientSearch").value=selectedLabel;
- $("srTierChosen").textContent="Client sélectionné : "+selectedLabel;
+function choose(target){
+ if(busy)return;
+ if(selected?.key!==target.key && dirty&&!confirm("Changer de sélection et abandonner les modifications non enregistrées ?"))return;
+ const changed=selected?.key!==target.key;
+ selected=target;selectedLabel=label(target);
+ $("srTierClient").value=target.key;$("srTierClientSearch").value=selectedLabel;
+ $("srTierChosen").textContent="Sélection : "+selectedLabel;
  $("srTierClientResults").hidden=true;
- $("srTierSave").disabled=false;
- if(changed)loadSelection();
+ if(changed)selectionForm();else{renderMembers();updateSave();}
 }
-function renderClientResults(){
- const query=searchKey($("srTierClientSearch").value);
- const box=$("srTierClientResults");box.replaceChildren();
- if(!query){box.hidden=true;return;}
- const matches=searchClients.filter(c=>searchKey(c.label).includes(query));
- matches.slice(0,20).forEach(client=>{
-  const button=document.createElement("button");button.type="button";button.textContent=client.label;
-  button.addEventListener("click",()=>chooseClient(client));box.append(button);
+function rebuild(){
+ targets=groups.map(g=>({kind:"group",id:String(g.id),name:String(g.name),key:"group:"+g.id}));
+ const emails=new Set();
+ clients.forEach(c=>{
+  const email=String(c.email||"").trim().toLowerCase();if(!email||emails.has(email))return;emails.add(email);
+  const group=groups.find(g=>String(g.id)===String(c.group_id??""));
+  targets.push({kind:"client",email,name:String(c.company||email),key:"client:"+email,search:[c.company,email,c.contact_name,group?.name].filter(Boolean).join(" ")});
  });
- if(!matches.length||matches.length>20){
-  const info=document.createElement("p");
-  info.textContent=matches.length?"20 premiers résultats : précisez votre recherche.":"Aucun client trouvé.";
-  box.append(info);
- }
+ store.records.forEach(r=>{if(!emails.has(r.email)){targets.push({kind:"client",email:r.email,name:r.email+" (fiche sauvegardée)",key:"client:"+r.email,search:r.email});emails.add(r.email);}});
+ targets.sort((a,b)=>a.kind===b.kind?a.name.localeCompare(b.name,"fr"):a.kind==="group"?-1:1);
+}
+function results(){
+ const query=norm($("srTierClientSearch").value),scope=$("srTierSearchScope").value,box=$("srTierClientResults");
+ box.replaceChildren();if(!query){box.hidden=true;return;}
+ const matches=targets.filter(t=>(scope==="all"||scope===t.kind)&&norm(t.kind==="group"?t.name:t.search).includes(query));
+ matches.slice(0,20).forEach(t=>{
+  const button=document.createElement("button");button.type="button";button.textContent=label(t);
+  button.addEventListener("click",()=>choose(t));box.append(button);
+ });
+ if(!matches.length||matches.length>20){const p=document.createElement("p");p.textContent=matches.length?"20 premiers résultats : précisez votre recherche.":"Aucun client ou groupe trouvé.";box.append(p);}
  box.hidden=false;
 }
-$("srTierSave").disabled=true;
-$("srTierClientSearch").addEventListener("input",()=>{
- $("srTierSave").disabled=!selected||$("srTierClientSearch").value!==selectedLabel;
- renderClientResults();
-});
+async function fetchLists(){
+ const responses=await Promise.all([fetch(API+"/clients"),fetch(API+"/client-groups")]);
+ if(responses.some(r=>!r.ok))throw new Error("Impossible de charger les clients et groupes.");
+ const [a,b]=await Promise.all(responses.map(r=>r.json()));
+ if(!Array.isArray(a.clients)||!b.ok||!Array.isArray(b.groups))throw new Error("Réponse clients ou groupes invalide.");
+ return {clients:a.clients,groups:b.groups};
+}
+async function load(force=false){
+ if(loaded&&!force)return;
+ try{
+  const data=await fetchLists();clients=data.clients;groups=data.groups;rebuild();loaded=true;
+  if(selected){const target=targets.find(t=>t.key===selected.key);if(target){selected=target;selectedLabel=label(target);$("srTierClientSearch").value=selectedLabel;$("srTierChosen").textContent="Sélection : "+selectedLabel;renderMembers();}else{resetSelection();message("Cette sélection n’est plus disponible.",true);}}
+  updateSave();results();
+ }catch(e){message(e.message+" Utilisez Recharger.",true);}
+}
+document.querySelector('[data-tab="sr-tiers"]').addEventListener("click",()=>load());
+$("srTierRetry").addEventListener("click",()=>load(true));
+$("srTierClientSearch").addEventListener("input",()=>{updateSave();results();});
+$("srTierSearchScope").addEventListener("change",results);
 $("srTierClientSearch").addEventListener("keydown",event=>{
- if(event.key==="Enter"){
-  event.preventDefault();
-  const button=$("srTierClientResults").querySelector("button");
-  if(button)button.click();
- }else if(event.key==="ArrowDown"){
-  event.preventDefault();$("srTierClientResults").querySelector("button")?.focus();
- }else if(event.key==="Escape"){
-  $("srTierClientSearch").value=selectedLabel;
-  $("srTierClientResults").hidden=true;
-  $("srTierSave").disabled=!selected;
- }
+ if(event.key==="Enter"){event.preventDefault();if(!$("srTierClientResults").hidden)$("srTierClientResults").querySelector("button")?.click();}
+ else if(event.key==="ArrowDown"){event.preventDefault();$("srTierClientResults").querySelector("button")?.focus();}
+ else if(event.key==="Escape"){$("srTierClientSearch").value=selectedLabel;$("srTierClientResults").hidden=true;updateSave();}
 });
 ["srTierYear","srTierCA","srTierEnabled"].forEach(id=>$(id).addEventListener("input",()=>{dirty=true;preview();}));
-$("srTierSave").addEventListener("click",()=>{
+$("srTierSave").addEventListener("click",async()=>{
+ if(busy)return;
  try{
-  if(!selected || $("srTierClientSearch").value!==selectedLabel)throw new Error("Choisissez un client dans les résultats de recherche.");
-  const record=CofelSRTiers.validate(current());
-  // Relire la dernière version pour conserver les fiches enregistrées dans un autre onglet.
-  const data=JSON.parse(localStorage.getItem(KEY)||'{"version":1,"records":[]}');
-  if(data.version!==1||!Array.isArray(data.records))throw Error("La sauvegarde locale est invalide. Exportez-la avant de continuer.");
-  const others=data.records.map(CofelSRTiers.validate).filter(r=>r.email!==record.email);
-  const records=[...others,record];
-  localStorage.setItem(KEY,JSON.stringify({version:1,records}));
-  drafts=records;dirty=false;message("Fiche préparatoire enregistrée dans ce navigateur. Aucun tarif client n’a été modifié.");
+  if(!selected||$("srTierClientSearch").value!==selectedLabel)throw new Error("Choisissez un client ou un groupe dans les résultats.");
+  const target={...selected},v=values();
+  let next;
+  if(target.kind==="group"){
+   // Valider avant l'appel réseau ; rafraîchir les membres avant l'application groupée.
+   model.validateGroup({id:target.id,name:target.name,...v});
+   busy=true;updateSave();
+   const data=await fetchLists();
+   const liveGroup=data.groups.find(g=>String(g.id)===target.id);
+   if(!liveGroup)throw new Error("Ce groupe n’existe plus.");
+   const members=data.clients.filter(c=>String(c.group_id??"")===target.id);
+   if(!members.length)throw new Error("Aucun client dans ce groupe.");
+   const tier=model.calculate(v.ca,12,0,true).tier;
+   if(!confirm("Enregistrer le palier "+tier+" ("+(v.enabled?tier:0)+" % prévu) pour les "+members.length+" client(s) du groupe « "+liveGroup.name+" » ?\n\nLes fiches préparatoires de ces clients seront remplacées. Aucun tarif en production ne change."))return;
+   next=model.applyGroup(read(),{id:target.id,name:String(liveGroup.name),...v},members);
+   localStorage.setItem(KEY,JSON.stringify(next));store=next;clients=data.clients;groups=data.groups;rebuild();
+   dirty=false;message("Palier préparatoire enregistré pour "+members.length+" client(s) du groupe "+liveGroup.name+".");
+   renderMembers();
+  }else{
+   next=read();
+   const old=next.records.find(r=>r.email===target.email);
+   const record=model.validate({email:target.email,...v,base:old?.base??0,minimum:old?.minimum??0});
+   next.records=next.records.filter(r=>r.email!==record.email).concat(record);
+   localStorage.setItem(KEY,JSON.stringify(next));store=next;dirty=false;
+   $("srTierScopeInfo").textContent="";
+   message("Fiche client enregistrée dans ce navigateur. Aucun tarif actuel modifié.");
+  }
  }catch(e){message(e.message||"Enregistrement impossible.",true);}
+ finally{busy=false;updateSave();}
 });
-function download(name,text){
+function download(text){
  const url=URL.createObjectURL(new Blob([text],{type:"application/json;charset=utf-8"}));
- const a=document.createElement("a");a.href=url;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(url),2000);
+ const a=document.createElement("a");a.href=url;a.download="paliers-sr-preparation.json";a.click();setTimeout(()=>URL.revokeObjectURL(url),2000);
 }
-$("srTierExport").addEventListener("click",()=>{
- try{
-  const data=JSON.parse(localStorage.getItem(KEY)||'{"version":1,"records":[]}');
-  if(data.version!==1||!Array.isArray(data.records))throw Error("Sauvegarde illisible.");
-  const records=data.records.map(CofelSRTiers.validate);
-  download("paliers-sr-preparation.json",JSON.stringify({version:1,records},null,2));
-  message(dirty?"Sauvegarde exportée. Les modifications non enregistrées ne sont pas incluses.":"Sauvegarde exportée.");
- }catch(e){message(e.message,true);}
-});
+$("srTierExport").addEventListener("click",()=>{try{download(JSON.stringify(read(),null,2));message(dirty?"Sauvegarde exportée sans les modifications non enregistrées.":"Fiches clients et groupes exportées.");}catch(e){message(e.message,true);}});
 $("srTierImport").addEventListener("change",async()=>{
  const file=$("srTierImport").files[0];if(!file)return;
  try{
-  if(file.size>2000000)throw Error("Fichier trop volumineux.");
-  const data=JSON.parse(await file.text());
-  if(data.version!==1||!Array.isArray(data.records)||data.records.length>10000)throw Error("Format de sauvegarde invalide.");
-  const incoming=data.records.map(CofelSRTiers.validate);
-  if(!confirm("Importer ces fiches préparatoires ? Les fiches existantes des mêmes clients seront remplacées."))return;
-  const saved=JSON.parse(localStorage.getItem(KEY)||'{"version":1,"records":[]}');
-  if(saved.version!==1||!Array.isArray(saved.records))throw Error("Sauvegarde locale illisible.");
-  const merged=new Map(saved.records.map(CofelSRTiers.validate).map(r=>[r.email,r]));
-  incoming.forEach(r=>merged.set(r.email,r));
-  const records=[...merged.values()];
-  localStorage.setItem(KEY,JSON.stringify({version:1,records}));
-  drafts=records;loaded=false;await loadClients();selected="";selectedLabel="";$("srTierClient").value="";$("srTierClientSearch").value="";$("srTierClientResults").hidden=true;$("srTierChosen").textContent="Aucun client sélectionné.";$("srTierSave").disabled=true;loadSelection();
-  message(incoming.length+" fiche(s) préparatoire(s) importée(s).");
+  if(file.size>2000000)throw new Error("Fichier trop volumineux.");
+  const incoming=model.readStore(await file.text());
+  if(incoming.records.length+incoming.groups.length>10000)throw new Error("Trop de fiches.");
+  if(!confirm("Importer les fiches clients et groupes ? Les fiches de mêmes identifiants seront remplacées."))return;
+  const old=read(),records=new Map(old.records.map(r=>[r.email,r])),grps=new Map(old.groups.map(g=>[g.id,g]));
+  incoming.records.forEach(r=>records.set(r.email,r));incoming.groups.forEach(g=>grps.set(g.id,g));
+  const next={version:2,records:[...records.values()],groups:[...grps.values()]};
+  localStorage.setItem(KEY,JSON.stringify(next));store=next;dirty=false;resetSelection();await load(true);
+  message("Sauvegarde importée. Aucun tarif actuel modifié.");
  }catch(e){message(e.message,true);}finally{$("srTierImport").value="";}
 });
 window.addEventListener("beforeunload",e=>{if(dirty){e.preventDefault();e.returnValue="";}});
-$("srTierYear").value=new Date().getFullYear()-1;
-preview();
+$("srTierYear").value=new Date().getFullYear()-1;updateSave();preview();
 })();

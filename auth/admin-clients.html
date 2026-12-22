@@ -550,6 +550,7 @@
 .sr-tier-client-results button:hover,.sr-tier-client-results button:focus-visible{background:#363638;transform:none}
 .sr-tier-client-results p{margin:0;padding:10px;font-size:12px}
 </style>
+<style>.sr-tier-card [hidden]{display:none!important}.sr-tier-client-search select{margin-bottom:8px}#srTierMembersList{max-height:220px;overflow:auto;padding-left:22px;font-size:13px}</style>
 </head>
 
 <body>
@@ -617,26 +618,30 @@ if (!FULL_ADMINS.includes(profile.email || "")) {
 <div id="sr-tiers" class="tab-panel">
  <section class="card sr-tier-card" aria-labelledby="srTierTitle">
   <h2 id="srTierTitle">Paliers de chiffre d’affaires SR</h2>
-  <p>Choisissez le client et renseignez son CA annuel HT : son palier se calcule automatiquement.</p>
+  <p>Recherchez un client ou un groupe et renseignez son CA annuel HT : le palier se calcule automatiquement.</p>
   <div class="sr-tier-grid">
    <div class="sr-tier-client-search">
-     <label for="srTierClientSearch">Rechercher un client</label>
-     <input id="srTierClientSearch" type="search" autocomplete="off" placeholder="Nom de société ou e-mail…" aria-controls="srTierClientResults" aria-describedby="srTierChosen">
+     <label for="srTierClientSearch">Rechercher un client ou un groupe</label>
+     <input id="srTierClientSearch" type="search" autocomplete="off" placeholder="Société, e-mail ou nom du groupe…" aria-controls="srTierClientResults" aria-describedby="srTierChosen">
+     <label class="sr-tier-note" for="srTierSearchScope">Rechercher parmi</label>
+     <select id="srTierSearchScope"><option value="all">Clients et groupes</option><option value="client">Clients uniquement</option><option value="group">Groupes uniquement</option></select>
      <input id="srTierClient" type="hidden" value="">
      <div id="srTierClientResults" class="sr-tier-client-results" hidden></div>
-     <p id="srTierChosen" class="sr-tier-note" aria-live="polite">Aucun client sélectionné.</p>
+     <p id="srTierChosen" class="sr-tier-note" aria-live="polite">Aucun client ou groupe sélectionné.</p>
    </div>
    <div><label for="srTierYear">Année du CA</label><input id="srTierYear" type="number" min="2000" max="2100" step="1"></div>
-   <div><label for="srTierCA">Chiffre d’affaires annuel HT (€)</label><input id="srTierCA" type="number" min="0" step="0.01" placeholder="Ex : 68000"></div>
+   <div><label for="srTierCA" id="srTierCALabel">CA annuel HT de référence (€)</label><input id="srTierCA" type="number" min="0" step="0.01" placeholder="Ex : 68000"></div>
   </div>
-  <label class="sr-tier-check"><input id="srTierEnabled" type="checkbox"> Prévoir l’avantage par palier pour ce client</label>
+  <label class="sr-tier-check"><input id="srTierEnabled" type="checkbox"> <span id="srTierEnabledLabel">Prévoir l’avantage par palier pour ce client</span></label>
+  <p id="srTierScopeInfo" class="sr-tier-note"></p>
+  <details id="srTierMembers" hidden><summary id="srTierMembersTitle">Clients concernés</summary><ul id="srTierMembersList"></ul></details>
   <div class="sr-tier-preview" aria-live="polite"><strong id="srTierResult"></strong><p id="srTierExample"></p></div>
   <div class="actions sr-tier-actions">
    <button id="srTierSave" type="button" class="btn">Enregistrer</button>
    <a class="btn" href="/grille-paliers-sr.html" target="_blank" rel="noopener">Tableau à présenter au client ↗</a>
   </div>
   <p id="srTierMsg" role="status"></p>
-  <p class="sr-tier-note">Préparation uniquement : les tarifs actuels restent en vigueur. Les fiches sont enregistrées dans ce navigateur.</p>
+  <p class="sr-tier-note">Préparation uniquement : les tarifs actuels restent en vigueur. Les fiches clients et groupes sont enregistrées dans ce navigateur. Un enregistrement de groupe concerne ses membres actuels ; réenregistrez le groupe pour inclure de nouveaux membres.</p>
   <h3>Grille des paliers</h3>
   <div class="table-container"><table><thead><tr><th>Palier</th><th>Chiffre d’affaires annuel HT</th><th>Avantage tarifaire</th></tr></thead><tbody><tr><td>—</td><td>Moins de 25 000 €</td><td>0 %</td></tr>
 <tr><td>1</td><td>25 000 € à moins de 50 000 €</td><td>1 %</td></tr>
@@ -1959,7 +1964,7 @@ loadRequests();
 loadActivity();
 </script>
 
-<script src="/js/admin-sr-tiers-model.js?v=1"></script>
-<script src="/js/admin-sr-tiers.js?v=4"></script>
+<script src="/js/admin-sr-tiers-model.js?v=2"></script>
+<script src="/js/admin-sr-tiers.js?v=5"></script>
 </body>
 </html>
