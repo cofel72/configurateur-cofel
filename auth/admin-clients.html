@@ -532,7 +532,7 @@
   }
 </style>
 <style>
-.sr-tier-card h2{margin-top:0}.sr-tier-card p{line-height:1.55;color:rgba(255,255,255,.75)}
+.sr-tier-card h2{margin-top:0}.sr-tier-note{font-size:12px}.sr-tier-actions a.btn{display:inline-flex;align-items:center;text-decoration:none}.sr-tier-preview{margin-top:16px}.sr-tier-card p{line-height:1.55;color:rgba(255,255,255,.75)}
 .sr-tier-notice,.sr-tier-preview{padding:14px;border:1px solid #555;border-radius:12px;background:#222}
 .sr-tier-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:16px;margin:18px 0}
 .sr-tier-grid label{display:block;margin-bottom:8px;font-size:13px;font-weight:700}
@@ -609,27 +609,43 @@ if (!FULL_ADMINS.includes(profile.email || "")) {
 
 <div id="sr-tiers" class="tab-panel">
  <section class="card sr-tier-card" aria-labelledby="srTierTitle">
-  <h2 id="srTierTitle">Paliers SR — préparation des tarifs</h2>
-  <p>Étude pour les supports souples, rigides et adhésifs : 1 point de majoration en moins par tranche de 25 000 € de CA annuel HT, jusqu’à 12 points.</p>
-  <p class="sr-tier-notice"><strong>Simulation uniquement.</strong> Ces fiches ne changent ni la remise SR actuelle, ni la remise globale. Elles sont conservées dans ce navigateur : exportez une sauvegarde pour les retrouver sur un autre ordinateur.</p>
+  <h2 id="srTierTitle">Paliers de chiffre d’affaires SR</h2>
+  <p>Choisissez le client et renseignez son CA annuel HT : son palier se calcule automatiquement.</p>
   <div class="sr-tier-grid">
    <div><label for="srTierClient">Client</label><select id="srTierClient"><option value="">Choisir un client</option></select></div>
-   <div><label for="srTierYear">Année de CA de référence</label><input id="srTierYear" type="number" min="2000" max="2100" step="1"></div>
-   <div><label for="srTierCA">CA annuel HT (€), saisi manuellement</label><input id="srTierCA" type="number" min="0" step="0.01" placeholder="Ex : 68000"></div>
-   <div><label for="srTierBase">Majoration de départ sur tarif Megamark (%)</label><input id="srTierBase" type="number" min="0" max="1000" step="0.01" placeholder="À définir, ex : 25"></div>
-   <div><label for="srTierMinimum">Majoration minimale à conserver (%)</label><input id="srTierMinimum" type="number" min="0" max="1000" step="0.01" value="1"></div>
+   <div><label for="srTierYear">Année du CA</label><input id="srTierYear" type="number" min="2000" max="2100" step="1"></div>
+   <div><label for="srTierCA">Chiffre d’affaires annuel HT (€)</label><input id="srTierCA" type="number" min="0" step="0.01" placeholder="Ex : 68000"></div>
   </div>
-  <label class="sr-tier-check"><input id="srTierEnabled" type="checkbox"> Inclure ce client dans la simulation des paliers</label>
-  <p>Pour Megamark, renseignez 0 % de majoration de départ et 0 % de minimum. Pour les autres clients, un minimum strictement positif conserve un tarif supérieur à Megamark.</p>
+  <label class="sr-tier-check"><input id="srTierEnabled" type="checkbox"> Prévoir l’avantage par palier pour ce client</label>
   <div class="sr-tier-preview" aria-live="polite"><strong id="srTierResult"></strong><p id="srTierExample"></p></div>
   <div class="actions sr-tier-actions">
-   <button id="srTierSave" type="button" class="btn">Enregistrer la fiche préparatoire</button>
-   <button id="srTierExport" type="button" class="btn">Exporter la sauvegarde</button>
-   <label class="btn" for="srTierImport">Importer une sauvegarde<input id="srTierImport" type="file" accept=".json,application/json" hidden></label>
-   <button id="srTierRetry" type="button" class="btn">Réessayer le chargement clients</button>
+   <button id="srTierSave" type="button" class="btn">Enregistrer</button>
+   <a class="btn" href="/grille-paliers-sr.html" target="_blank" rel="noopener">Tableau à présenter au client ↗</a>
   </div>
   <p id="srTierMsg" role="status"></p>
-  <details><summary>Voir les 12 paliers</summary><div class="table-container"><table><thead><tr><th>Palier</th><th>CA HT atteint</th><th>Réduction de majoration</th></tr></thead><tbody><tr><td>0</td><td>Moins de 25 000 €</td><td>0 point(s)</td></tr><tr><td>1</td><td>25 000 € et plus</td><td>1 point(s)</td></tr><tr><td>2</td><td>50 000 € et plus</td><td>2 point(s)</td></tr><tr><td>3</td><td>75 000 € et plus</td><td>3 point(s)</td></tr><tr><td>4</td><td>100 000 € et plus</td><td>4 point(s)</td></tr><tr><td>5</td><td>125 000 € et plus</td><td>5 point(s)</td></tr><tr><td>6</td><td>150 000 € et plus</td><td>6 point(s)</td></tr><tr><td>7</td><td>175 000 € et plus</td><td>7 point(s)</td></tr><tr><td>8</td><td>200 000 € et plus</td><td>8 point(s)</td></tr><tr><td>9</td><td>225 000 € et plus</td><td>9 point(s)</td></tr><tr><td>10</td><td>250 000 € et plus</td><td>10 point(s)</td></tr><tr><td>11</td><td>275 000 € et plus</td><td>11 point(s)</td></tr><tr><td>12</td><td>300 000 € et plus</td><td>12 point(s)</td></tr></tbody></table></div></details>
+  <p class="sr-tier-note">Préparation uniquement : les tarifs actuels restent en vigueur. Les fiches sont enregistrées dans ce navigateur.</p>
+  <h3>Grille des paliers</h3>
+  <div class="table-container"><table><thead><tr><th>Palier</th><th>Chiffre d’affaires annuel HT</th><th>Avantage tarifaire</th></tr></thead><tbody><tr><td>—</td><td>Moins de 25 000 €</td><td>0 point</td></tr>
+<tr><td>1</td><td>25 000 € à moins de 50 000 €</td><td>1 point</td></tr>
+<tr><td>2</td><td>50 000 € à moins de 75 000 €</td><td>2 points</td></tr>
+<tr><td>3</td><td>75 000 € à moins de 100 000 €</td><td>3 points</td></tr>
+<tr><td>4</td><td>100 000 € à moins de 125 000 €</td><td>4 points</td></tr>
+<tr><td>5</td><td>125 000 € à moins de 150 000 €</td><td>5 points</td></tr>
+<tr><td>6</td><td>150 000 € à moins de 175 000 €</td><td>6 points</td></tr>
+<tr><td>7</td><td>175 000 € à moins de 200 000 €</td><td>7 points</td></tr>
+<tr><td>8</td><td>200 000 € à moins de 225 000 €</td><td>8 points</td></tr>
+<tr><td>9</td><td>225 000 € à moins de 250 000 €</td><td>9 points</td></tr>
+<tr><td>10</td><td>250 000 € à moins de 275 000 €</td><td>10 points</td></tr>
+<tr><td>11</td><td>275 000 € à moins de 300 000 €</td><td>11 points</td></tr>
+<tr><td>12</td><td>300 000 € et plus</td><td>12 points</td></tr></tbody></table></div>
+  <p class="sr-tier-note">1 point par tranche de 25 000 €, jusqu’à 12 points. L’avantage correspond à une réduction de la majoration tarifaire, selon les conditions convenues.</p>
+  <details><summary>Sauvegarde et chargement</summary>
+   <div class="actions sr-tier-actions">
+    <button id="srTierExport" type="button" class="btn">Exporter mes fiches</button>
+    <label class="btn" for="srTierImport">Importer mes fiches<input id="srTierImport" type="file" accept=".json,application/json" hidden></label>
+    <button id="srTierRetry" type="button" class="btn">Recharger les clients</button>
+   </div>
+  </details>
  </section>
 </div>
   <div id="requests" class="tab-panel">
@@ -1931,6 +1947,6 @@ loadActivity();
 </script>
 
 <script src="/js/admin-sr-tiers-model.js?v=1"></script>
-<script src="/js/admin-sr-tiers.js?v=1"></script>
+<script src="/js/admin-sr-tiers.js?v=2"></script>
 </body>
 </html>

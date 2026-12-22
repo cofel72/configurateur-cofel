@@ -14,22 +14,23 @@ function readDrafts(){
 }
 function current(){
  const number=id=>$(id).value.trim()===""?NaN:Number($(id).value);
+ const previous=drafts.find(r=>r.email===$("srTierClient").value);
  return {email:$("srTierClient").value,year:number("srTierYear"),ca:number("srTierCA"),
-  base:number("srTierBase"),minimum:number("srTierMinimum"),enabled:$("srTierEnabled").checked};
+  base:previous?.base??0,minimum:previous?.minimum??0,enabled:$("srTierEnabled").checked};
 }
 function preview(){
  try{
-  const v=current(),r=CofelSRTiers.calculate(v.ca,v.base,v.minimum,v.enabled);
-  $("srTierResult").textContent="Palier "+r.tier+" / 12 · réduction théorique : "+r.reduction+" point(s) · réduction retenue : "+r.applied.toLocaleString("fr-FR")+" point(s) · majoration finale : +"+r.final.toLocaleString("fr-FR")+" %.";
-  $("srTierExample").textContent="Exemple : un complexe à 100 € HT chez Megamark donnerait "+money(r.price100)+" HT pour ce client. "+(r.next===null?"Palier maximal atteint.":"Prochain seuil : "+money(r.next)+" de CA HT.");
- }catch(e){$("srTierResult").textContent=e.message;$("srTierExample").textContent="";}
+  const v=current();
+  // Le palier dépend du CA, indépendamment des hypothèses internes de majoration.
+  const r=CofelSRTiers.calculate(v.ca,12,0,true);
+  $("srTierResult").textContent="Palier "+r.tier+" — avantage : "+r.tier+" point(s).";
+  $("srTierExample").textContent=(!v.enabled?"Avantage non retenu pour ce client. ":"Avantage prévu pour ce client. ")+(r.next===null?"Palier maximal atteint.":"Prochain palier : "+money(r.next)+" de CA HT.");
+ }catch(e){$("srTierResult").textContent="Renseignez le chiffre d’affaires annuel HT.";$("srTierExample").textContent="";}
 }
 function loadSelection(){
  const d=drafts.find(r=>r.email===$("srTierClient").value);
  $("srTierYear").value=d?.year??new Date().getFullYear()-1;
  $("srTierCA").value=d?.ca??"";
- $("srTierBase").value=d?.base??"";
- $("srTierMinimum").value=d?.minimum??1;
  $("srTierEnabled").checked=d?.enabled??false;
  dirty=false;preview();
  message(d?"Fiche préparatoire chargée depuis ce navigateur.":"Renseignez les valeurs puis enregistrez la fiche préparatoire.");
@@ -56,7 +57,7 @@ $("srTierClient").addEventListener("change",()=>{
  if(dirty&&!confirm("Changer de client et abandonner les modifications non enregistrées ?")){$("srTierClient").value=selected;return;}
  selected=$("srTierClient").value;loadSelection();
 });
-["srTierYear","srTierCA","srTierBase","srTierMinimum","srTierEnabled"].forEach(id=>$(id).addEventListener("input",()=>{dirty=true;preview();}));
+["srTierYear","srTierCA","srTierEnabled"].forEach(id=>$(id).addEventListener("input",()=>{dirty=true;preview();}));
 $("srTierSave").addEventListener("click",()=>{
  try{
   const record=CofelSRTiers.validate(current());
