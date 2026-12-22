@@ -3,7 +3,8 @@
 const $=id=>document.getElementById(id);
 const KEY="cofel_admin_sr_tiers_drafts_v1";
 const money=n=>n.toLocaleString("fr-FR",{style:"currency",currency:"EUR"});
-let drafts=[],loaded=false,dirty=false;
+let drafts=[],loaded=false,dirty=false,searchClients=[];
+let selected="",selectedLabel="";
 function message(text,error=false){$("srTierMsg").textContent=text;$("srTierMsg").style.color=error?"#ffb3b3":"#ddd";}
 function readDrafts(){
  try{
@@ -42,24 +43,76 @@ async function loadClients(){
   if(!r.ok)throw Error("HTTP");
   const data=await r.json();if(!Array.isArray(data.clients))throw Error("format");
   const clients=data.clients.slice().sort((a,b)=>String(a.company||a.email).localeCompare(String(b.company||b.email),"fr"));
-  const select=$("srTierClient");select.replaceChildren(new Option("Choisir un client",""));
   const emails=new Set();
-  clients.forEach(c=>{const email=String(c.email||"").trim().toLowerCase();if(!email||emails.has(email))return;emails.add(email);select.add(new Option((c.company||email)+" — "+email,email));});
-  drafts.forEach(d=>{if(!emails.has(d.email)){select.add(new Option(d.email+" (fiche sauvegardée)",d.email));emails.add(d.email);}});
+  searchClients=[];
+  clients.forEach(c=>{
+    const email=String(c.email||"").trim().toLowerCase();
+    if(!email||emails.has(email))return;
+    emails.add(email);
+    searchClients.push({email,label:(c.company||email)+" — "+email});
+  });
+  drafts.forEach(d=>{
+    if(!emails.has(d.email)){searchClients.push({email:d.email,label:d.email+" (fiche sauvegardée)"});emails.add(d.email);}
+  });
+  renderClientResults();
   loaded=true;
  }catch(e){message("Impossible de charger la liste des clients. Cliquez sur Réessayer.",true);}
 }
 readDrafts();
 document.querySelector('[data-tab="sr-tiers"]').addEventListener("click",loadClients);
 $("srTierRetry").addEventListener("click",()=>{loaded=false;loadClients();});
-let selected="";
-$("srTierClient").addEventListener("change",()=>{
- if(dirty&&!confirm("Changer de client et abandonner les modifications non enregistrées ?")){$("srTierClient").value=selected;return;}
- selected=$("srTierClient").value;loadSelection();
+function searchKey(value){
+ return String(value).normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().trim();
+}
+function chooseClient(client){
+ if(client.email!==selected && dirty && !confirm("Changer de client et abandonner les modifications non enregistrées ?"))return;
+ const changed=client.email!==selected;
+ selected=client.email;selectedLabel=client.label;
+ $("srTierClient").value=selected;
+ $("srTierClientSearch").value=selectedLabel;
+ $("srTierChosen").textContent="Client sélectionné : "+selectedLabel;
+ $("srTierClientResults").hidden=true;
+ $("srTierSave").disabled=false;
+ if(changed)loadSelection();
+}
+function renderClientResults(){
+ const query=searchKey($("srTierClientSearch").value);
+ const box=$("srTierClientResults");box.replaceChildren();
+ if(!query){box.hidden=true;return;}
+ const matches=searchClients.filter(c=>searchKey(c.label).includes(query));
+ matches.slice(0,20).forEach(client=>{
+  const button=document.createElement("button");button.type="button";button.textContent=client.label;
+  button.addEventListener("click",()=>chooseClient(client));box.append(button);
+ });
+ if(!matches.length||matches.length>20){
+  const info=document.createElement("p");
+  info.textContent=matches.length?"20 premiers résultats : précisez votre recherche.":"Aucun client trouvé.";
+  box.append(info);
+ }
+ box.hidden=false;
+}
+$("srTierSave").disabled=true;
+$("srTierClientSearch").addEventListener("input",()=>{
+ $("srTierSave").disabled=!selected||$("srTierClientSearch").value!==selectedLabel;
+ renderClientResults();
+});
+$("srTierClientSearch").addEventListener("keydown",event=>{
+ if(event.key==="Enter"){
+  event.preventDefault();
+  const button=$("srTierClientResults").querySelector("button");
+  if(button)button.click();
+ }else if(event.key==="ArrowDown"){
+  event.preventDefault();$("srTierClientResults").querySelector("button")?.focus();
+ }else if(event.key==="Escape"){
+  $("srTierClientSearch").value=selectedLabel;
+  $("srTierClientResults").hidden=true;
+  $("srTierSave").disabled=!selected;
+ }
 });
 ["srTierYear","srTierCA","srTierEnabled"].forEach(id=>$(id).addEventListener("input",()=>{dirty=true;preview();}));
 $("srTierSave").addEventListener("click",()=>{
  try{
+  if(!selected || $("srTierClientSearch").value!==selectedLabel)throw new Error("Choisissez un client dans les résultats de recherche.");
   const record=CofelSRTiers.validate(current());
   // Relire la dernière version pour conserver les fiches enregistrées dans un autre onglet.
   const data=JSON.parse(localStorage.getItem(KEY)||'{"version":1,"records":[]}');
@@ -97,7 +150,7 @@ $("srTierImport").addEventListener("change",async()=>{
   incoming.forEach(r=>merged.set(r.email,r));
   const records=[...merged.values()];
   localStorage.setItem(KEY,JSON.stringify({version:1,records}));
-  drafts=records;loaded=false;await loadClients();selected="";$("srTierClient").value="";loadSelection();
+  drafts=records;loaded=false;await loadClients();selected="";selectedLabel="";$("srTierClient").value="";$("srTierClientSearch").value="";$("srTierClientResults").hidden=true;$("srTierChosen").textContent="Aucun client sélectionné.";$("srTierSave").disabled=true;loadSelection();
   message(incoming.length+" fiche(s) préparatoire(s) importée(s).");
  }catch(e){message(e.message,true);}finally{$("srTierImport").value="";}
 });
