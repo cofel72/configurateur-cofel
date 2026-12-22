@@ -589,7 +589,9 @@ if (!FULL_ADMINS.includes(profile.email || "")) {
   </div>
 
   <div id="clients" class="tab-panel active">
-    <input id="searchClient" type="text" placeholder="Rechercher (email, société, contact…)" />
+    <input id="searchClient" type="search" placeholder="Rechercher (email, société, contact ou groupe…)" aria-describedby="clientSearchCount" />
+    <p id="clientSearchCount" class="empty" role="status" aria-live="polite"></p>
+    <p id="clientSearchEmpty" class="empty" hidden>Aucun client ne correspond à cette recherche.</p>
 
     <div class="card">
       <div class="table-container">
@@ -1246,14 +1248,30 @@ tbodyGroups.addEventListener("click", async e => {
 /* ===================== CLIENTS ===================== */
 const tbodyClients = document.getElementById("tbodyClients");
 
-document.getElementById("searchClient").addEventListener("input", function(){
-  const term = this.value.toLowerCase().trim();
-  document.querySelectorAll("#tbodyClients tr").forEach(row => {
-    row.style.display = row.innerText.toLowerCase().includes(term) ? "" : "none";
+function normalizeClientSearch(value){
+  return String(value || "").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().replace(/\s+/g," ").trim();
+}
+function clientSearchText(client){
+  const group = clientGroupsAll.find(g => String(g.id) === String(client.group_id ?? ""));
+  return normalizeClientSearch([client.email, client.company, client.contact_name, group?.name].filter(Boolean).join(" "));
+}
+function filterClientRows(){
+  const term = normalizeClientSearch(document.getElementById("searchClient").value);
+  const rows = [...tbodyClients.querySelectorAll("tr[data-client-search]")];
+  let visible = 0;
+  rows.forEach(row => {
+    const matches = !term || row.dataset.clientSearch.includes(term);
+    row.style.display = matches ? "" : "none";
+    if(matches) visible++;
   });
-});
+  document.getElementById("clientSearchCount").textContent = visible + " client(s) affiché(s) sur " + rows.length;
+  document.getElementById("clientSearchEmpty").hidden = !term || visible > 0;
+}
+["input","change"].forEach(event => document.getElementById("searchClient").addEventListener(event, filterClientRows));
 
 async function loadClients(){
+  document.getElementById("clientSearchCount").textContent = "Chargement…";
+  document.getElementById("clientSearchEmpty").hidden = true;
   tbodyClients.innerHTML = `<tr><td colspan="9" class="empty">Chargement…</td></tr>`;
 
   try{
@@ -1266,6 +1284,7 @@ async function loadClients(){
 
     if(!data.clients || !data.clients.length){
       tbodyClients.innerHTML = `<tr><td colspan="9" class="empty">Aucun client.</td></tr>`;
+      filterClientRows();
       return;
     }
 
@@ -1274,7 +1293,7 @@ async function loadClients(){
       const configs = parseJsonSafe(c.allowed_configurators, []);
 
       return `
-        <tr>
+        <tr data-client-search="${esc(clientSearchText(c))}" data-client-search-base="${esc(normalizeClientSearch([c.email,c.company,c.contact_name].filter(Boolean).join(" ")))}">
           <td data-label="Email">${esc(c.email)}</td>
           <td data-label="Société">${esc(c.company || "—")}</td>
           <td data-label="Contact">${esc(c.contact_name || "—")}</td>
@@ -1295,9 +1314,11 @@ async function loadClients(){
         </tr>
       `;
     }).join("");
+    filterClientRows();
 
   }catch(err){
     console.error(err);
+    document.getElementById("clientSearchCount").textContent = "Recherche indisponible : erreur de chargement.";
     tbodyClients.innerHTML = `<tr><td colspan="9" class="empty">Erreur de chargement.</td></tr>`;
   }
 }
@@ -1329,6 +1350,10 @@ tbodyClients.addEventListener("change", async e => {
     }
 
     await loadClientGroups();
+    const row = e.target.closest("tr[data-client-search]");
+    const group = clientGroupsAll.find(g => String(g.id) === String(groupId ?? ""));
+    if(row) row.dataset.clientSearch = normalizeClientSearch([row.dataset.clientSearchBase,group?.name].filter(Boolean).join(" "));
+    filterClientRows();
 
   }catch(err){
     console.error(err);
