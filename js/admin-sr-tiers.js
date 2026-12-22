@@ -23,7 +23,7 @@ function preview(){
   const v=current();
   // Le palier dépend du CA, indépendamment des hypothèses internes de majoration.
   const r=CofelSRTiers.calculate(v.ca,12,0,true);
-  $("srTierResult").textContent="Palier "+r.tier+" — avantage : "+r.tier+" point(s).";
+  $("srTierResult").textContent="Palier "+r.tier+" — avantage : "+r.tier+" %.";
   $("srTierExample").textContent=(!v.enabled?"Avantage non retenu pour ce client. ":"Avantage prévu pour ce client. ")+(r.next===null?"Palier maximal atteint.":"Prochain palier : "+money(r.next)+" de CA HT.");
  }catch(e){$("srTierResult").textContent="Renseignez le chiffre d’affaires annuel HT.";$("srTierExample").textContent="";}
 }
